@@ -17,11 +17,17 @@ const L = {
 const PATH = { football: 'soccer', basketball: 'basketball', hockey: 'hockey', amfootball: 'football' };
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/';
 const day = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+let LOG = [];
 const get = async url => {
+  const h = { 'User-Agent': 'Mozilla/5.0 (compatible; ScoreHub/1.0)', Accept: 'application/json' };
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(7000) });
+    const r = await fetch(url, { headers: h, signal: AbortSignal.timeout(8000) });
+    LOG.push(r.status + ' ' + url.replace(BASE, ''));
     return r.ok ? await r.json() : null;
-  } catch (e) { return null; }
+  } catch (e) {
+    LOG.push('ERR ' + (e && e.message) + ' ' + url.replace(BASE, ''));
+    return null;
+  }
 };
 
 function label(sp, s, nm) {
@@ -70,6 +76,7 @@ function norm(e, j) {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=60');
+  LOG = [];
   const now = Date.now();
   if (req.query && req.query.type === 'news') {
     const src = [['Football', 'soccer/eng.1'], ['Football', 'soccer/uefa.champions'], ['Football', 'soccer/esp.1'], ['Basketball', 'basketball/nba'], ['Hockey', 'hockey/nhl'], ['AM. Football', 'football/nfl']];
@@ -79,16 +86,18 @@ module.exports = async (req, res) => {
     }));
     const seen = {};
     const news = out.flat().filter(a => !seen[a.url] && (seen[a.url] = 1)).sort((a, b) => b.ts - a.ts).slice(0, 24);
-    return res.status(200).json({ news });
+    return res.status(200).json({ news, log: req.query.debug ? LOG : undefined });
   }
   const rng = day(new Date(now - 864e5)) + '-' + day(new Date(now + 864e5));
   const jobs = [];
   Object.entries(L).forEach(([sp, list]) => list.forEach(([slug, name, flag], i) => jobs.push({ sp, slug, name, flag, pr: i })));
   const out = await Promise.all(jobs.map(async j => {
-    const d = await get(BASE + PATH[j.sp] + '/' + j.slug + '/scoreboard?limit=200&dates=' + rng);
-    return ((d && d.events) || []).map(e => { try { return norm(e, j); } catch (x) { return null; } }).filter(Boolean);
+    const u = BASE + PATH[j.sp] + '/' + j.slug + '/scoreboard';
+    const d = (await get(u + '?limit=200&dates=' + rng)) || (await get(u));
+    return ((d && d.events) || []).map(e => { try { return norm(e, j); } catch (x) { LOG.push('NORM ' + j.slug + ' ' + x.message); return null; } }).filter(Boolean);
   }));
-  const matches = out.flat().filter(m => m.st === 'live' || (m.st === 'ft' && m.ts > now - 18 * 36e5) || (m.st === 'sched' && m.ts < now + 30 * 36e5));
+  const all = out.flat();
+  const matches = all.filter(m => m.st === 'live' || (m.st === 'ft' && m.ts > now - 18 * 36e5) || (m.st === 'sched' && m.ts < now + 30 * 36e5));
   const leagues = jobs.map(j => ({ slug: j.slug, name: j.name, flag: j.flag, sp: j.sp }));
-  res.status(200).json({ updated: now, matches, leagues });
+  res.status(200).json({ updated: now, matches, leagues, raw: all.length, log: req.query.debug ? LOG.slice(0, 60) : undefined });
 };
