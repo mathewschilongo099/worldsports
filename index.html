@@ -48,6 +48,13 @@ a.news{display:block;color:inherit;text-decoration:none;padding:12px 4px;border-
 .sco{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--mu);margin-top:10px;text-align:left}
 .pill{display:inline-block;background:var(--bg);border-radius:14px;padding:6px 14px;margin-top:10px;font-size:13px}
 .cl .k0{background:#2f6bff;color:#fff;border:0}.cl .k1{background:#d9aa00;color:#000;border:0}.cl .k2{background:#27b02c;color:#fff;border:0}.cl .on{outline:3px solid var(--tx)}
+.bl{text-align:center;color:var(--mu);font-size:12px;margin-top:10px}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}.bar i{flex:1;height:6px;background:var(--bd);border-radius:3px;display:flex;overflow:hidden}.bar u{background:var(--ac)}.bar span{width:40px;text-align:center}
+.fm{display:inline-flex;gap:3px;margin-left:8px}.fm s{text-decoration:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:10px;color:#fff;font-weight:700}
+.W{background:var(--ok)}.D{background:var(--wn)}.L{background:var(--lv)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 3px;text-align:center}td:nth-child(2),th:nth-child(2){text-align:left}th{color:var(--mu);font-weight:500}tr.hl{background:rgba(47,107,255,.15)}
+.lu{display:flex;gap:12px}.lu>div{flex:1;min-width:0}.pl{padding:4px 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl b{display:inline-block;width:24px;color:var(--mu)}
+.hr{display:flex;gap:8px;padding:7px 0;font-size:14px}.hr .mu{width:70px}
 </style></head><body>
 <div class="hd" id="hd"></div><main id="app"></main>
 <nav class="nav" id="nav"></nav>
@@ -56,12 +63,13 @@ const $=s=>document.querySelector(s);
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SP={football:'Football',basketball:'Basketball',hockey:'Hockey',amfootball:'AM. Football'};
 const NAV=[['games','📅','Games'],['live','🔴','Live'],['tips','🎯','Tips'],['news','📰','News'],['fav','⭐','Favs'],['lg','🏆','Leagues']];
-const TABS={live:['Overview','Lineups','H2H','Standings'],ft:['Overview','Chat','Odds','Feeds','Stats','Lineups'],sched:['Overview','Chat','Odds','Lineups','Tips','H2H']};
-let M=[],NW=[],LGS=[],ld=0,err=0,st={tab:'live',sp:'football',mid:null,lg:null,fav:{},pk:{},fo:{},mt:'Overview'};
+const TABS={live:['Overview','Stats','Lineups','H2H','Standings'],ft:['Overview','Stats','Lineups','H2H','Standings','Chat'],sched:['Overview','Lineups','H2H','Standings','Chat','Odds','Tips']};
+let M=[],NW=[],LGS=[],D={},ld=0,err=0,st={tab:'live',sp:'football',mid:null,lg:null,fav:{},pk:{},fo:{},mt:'Overview'};
 try{Object.assign(st,JSON.parse(localStorage.getItem('sh')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('sh',JSON.stringify({fav:st.fav,pk:st.pk}))}catch(e){}};
 const live=m=>m.st==='live',fl=m=>Date.now()-(m.fa||0)<4000?'fl':'';
-const mt=m=>typeof m.mn==='number'?m.mn+'′':(m.mn||'');
+const mt=m=>{if(typeof m.mn!=='number')return m.mn||'';const add=Math.min(5,Math.max(0,Math.floor((Date.now()-ld)/60000)));return (m.mn+add)+'′'};
+const htS=m=>{if(m.ht)return m.ht;if(m.sp!=='football'||!(m.st==='ft'||m.mn==='HT'||m.mn>45))return '';const g=m.ev.filter(e=>e.ty==='g'&&e.mn<=45);return g.filter(e=>e.tm==='h').length+'-'+g.filter(e=>e.tm==='a').length};
 const clk=m=>new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const dt=m=>new Date(m.t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
 const ic=(n,l)=>l?`<img class="ic" src="${E(l)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<i class="ic" style="background:hsl(${[...n].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360} 55% 42%)">${E(n[0])}</i>`;
@@ -71,26 +79,39 @@ const vote=m=>`<div class="vt">${[0,1,2].map(k=>(k===1&&m.sp!=='football')?'':`<
 const evI={g:'⚽',y:'🟨',r:'🟥'};
 const tipsV=()=>{const L=M.filter(x=>x.sp==='football'&&x.st==='sched').sort((a,b)=>a.pr-b.pr||a.ts-b.ts).slice(0,20);return `<div class="card"><h3>🔥 Top games</h3><p class="mu">Our editorial team adds analysis before kick-off. Your pick is saved on this device. Opinions only. 18+.</p></div>`+(L.map((m,i)=>`<div class="card"><div class="mu">${i+1}. ${m.fl} ${E(m.lg)} · ${dt(m)} ${clk(m)}</div><h3 style="margin:6px 0 10px">${E(m.h)} vs ${E(m.a)}</h3><div class="cl">${vote(m)}</div></div>`).join('')||'<p class="em">No upcoming football games right now.</p>')};
 const newsV=()=>NW.length?NW.map(n=>`<a class="news" href="${E(n.url)}" target="_blank" rel="noopener"><div class="tag">${E(n.sp)}</div><div style="font-weight:600;margin:3px 0">${E(n.title)}</div><div class="mu">ESPN · ${n.ts?new Date(n.ts).toLocaleDateString([],{month:'short',day:'numeric'}):''}</div></a>`).join(''):'<p class="em">Loading news…</p>';
-const lgV=()=>{if(st.lg){const l=LGS.find(x=>x.slug===st.lg)||{};return `<button class="back" data-a="lgb">‹ Back</button><div class="card"><h3>${l.flag||''} ${E(l.name||'')}</h3><p class="mu">Matches from the last and next day. Standings arrive in the next update.</p></div>`+grp(M.filter(x=>x.slug===st.lg))}return `<div class="sec">Leagues</div>`+LGS.map(l=>`<button class="lg" data-a="lg" data-n="${E(l.slug)}"><span>${l.flag}</span><span>${E(l.name)}</span></button>`).join('')};
+const lgV=()=>{if(st.lg){const l=LGS.find(x=>x.slug===st.lg)||{};return `<button class="back" data-a="lgb">‹ Back</button><div class="card"><h3>${l.flag||''} ${E(l.name||'')}</h3><p class="mu">Matches from the last and next day. Open any match and tap Standings for the table.</p></div>`+grp(M.filter(x=>x.slug===st.lg))}return `<div class="sec">Leagues</div>`+LGS.map(l=>`<button class="lg" data-a="lg" data-n="${E(l.slug)}"><span>${l.flag}</span><span>${E(l.name)}</span></button>`).join('')};
 const fopen=k=>st.fo[k]??(k==='u'&&!M.some(x=>x.sp===st.sp&&live(x)));
 const fold=(k,t,a)=>`<button class="fold" data-a="fo" data-v="${k}">${t} (${a.length}) ${fopen(k)?'▴':'▾'}</button>${fopen(k)?grp(a):''}`;
 const list2=()=>{if(!ld)return err?'<p class="em">Could not load matches. Retrying…</p>':'<p class="em">Loading live matches…</p>';const L=M.filter(x=>x.sp===st.sp);return fold('f','Show finished',L.filter(x=>x.st==='ft'))+'<div class="sec">Live</div>'+(L.some(live)?grp(L.filter(live)):'<p class="em">No live games right now.</p>')+fold('u','Show upcoming',L.filter(x=>x.st==='sched'))};
-const evs=m=>{let h=0,a=0,o='',ins=false;const past=m.st==='ft'||m.mn==='HT'||m.mn>45;[...m.ev].sort((x,y)=>x.mn-y.mn).map(e=>{if(e.ty==='g')e.tm==='h'?h++:a++;return {...e,sc:e.ty==='g'?h+'-'+a:''}}).reverse().forEach(e=>{if(!ins&&past&&m.ht&&e.mn<=45){o+=`<div class="ht"><span>HT ${E(m.ht)}</span></div>`;ins=true}o+=`<div class="ev ${e.tm}"><b>${e.mn}′</b><span>${evI[e.ty]}</span>${e.sc?`<em class="chip">${e.sc}</em>`:''}${E(e.p)}</div>`});if(o&&!ins&&past&&m.ht)o+=`<div class="ht"><span>HT ${E(m.ht)}</span></div>`;return o||'<p class="mu">No goals or cards yet.</p>'};
-const hdr=m=>{const sc=t=>m.ev.filter(e=>e.ty==='g'&&e.tm===t).map(e=>`<div>${E(e.p)} ${e.mn}′ ⚽</div>`).join('');return `<div class="card mh"><div class="mu">${m.fl} ${E(m.lg)}</div><div class="tms" style="margin-top:10px"><div>${ic(m.h,m.hl)}<br>${E(m.h)}</div><div>${live(m)?`<div style="color:var(--lv);font-weight:700">${E(mt(m))}</div>`:`<div class="mu">${m.st==='ft'?'Full time':dt(m)+' · '+clk(m)}</div>`}<span class="big ${fl(m)}">${m.st==='sched'?'VS':m.hs+' - '+m.as}</span>${m.ht&&m.st!=='sched'?`<div class="mu">HT ${E(m.ht)}</div>`:''}</div><div>${ic(m.a,m.al)}<br>${E(m.a)}</div></div>${m.st==='ft'&&m.sp==='football'?`<div class="sco"><div>${sc('h')}</div><div style="text-align:right">${sc('a')}</div></div>`:''}${live(m)?'<span class="pill">● Match live</span>':''}</div>`};
-const mv=m=>{const s=m.st;const tabs=`<div class="tabs">${TABS[s].map(t=>`<button class="${st.mt===t?'on':''}" data-a="mt" data-v="${t}">${t}</button>`).join('')}</div>`;let b;
- if(st.mt!=='Overview')b=`<div class="card"><p class="mu">${E(st.mt)} will appear here in a coming update.</p></div>`;
- else b=(m.sp==='football'&&s!=='sched'?`<div class="card"><h3>Events</h3>${evs(m)}</div>`:'')+(s!=='ft'?`<div class="card"><h3>Who will win?</h3><div class="cl">${vote(m)}</div></div>`:'')+`<div class="card"><h3>Match information</h3><p class="mu">${E(m.ven||'Venue to be confirmed')}${m.city?', '+E(m.city):''}</p></div>`;
+const evs=m=>{let h=0,a=0,o='',ins=false;const hs=htS(m),past=m.st==='ft'||m.mn==='HT'||m.mn>45;[...m.ev].sort((x,y)=>x.mn-y.mn).map(e=>{if(e.ty==='g')e.tm==='h'?h++:a++;return {...e,sc:e.ty==='g'?h+'-'+a:''}}).reverse().forEach(e=>{if(!ins&&past&&hs&&e.mn<=45){o+=`<div class="ht"><span>HT ${E(hs)}</span></div>`;ins=true}o+=`<div class="ev ${e.tm}"><b>${e.mn}′</b><span>${evI[e.ty]}</span>${e.sc?`<em class="chip">${e.sc}</em>`:''}${E(e.p)}</div>`});if(o&&!ins&&past&&hs)o+=`<div class="ht"><span>HT ${E(hs)}</span></div>`;return o||'<p class="mu">No goals or cards yet.</p>'};
+const dots=s=>`<span class="fm">${[...(s||'')].map(c=>`<s class="${c}">${E(c)}</s>`).join('')}</span>`;
+const formC=(m,d)=>d.form&&(d.form.h||d.form.a)?`<div class="card"><h3>Form (last 5)</h3><div>${E(m.h)}${dots(d.form.h)}</div><div style="margin-top:8px">${E(m.a)}${dots(d.form.a)}</div></div>`:'';
+const bar=(l,a,b)=>{const x=parseFloat(a)||0,y=parseFloat(b)||0,t=x+y||1;return `<div class="bl">${E(l)}</div><div class="bar"><span>${E(a)}</span><i><u style="width:${x*100/t}%"></u></i><span>${E(b)}</span></div>`};
+const statsC=(d,n)=>d.stats&&d.stats.length?`<div class="card"><h3>Stats</h3>${d.stats.slice(0,n||99).map(s=>bar(s[0],s[1],s[2])).join('')}</div>`:'';
+const h2hC=d=>d.h2h&&d.h2h.length?`<div class="card"><h3>Previous meetings</h3>${d.h2h.map(x=>`<div class="hr"><span class="mu">${new Date(x.t).toLocaleDateString([],{year:'2-digit',month:'short',day:'numeric'})}</span><span style="flex:1;text-align:center">${E(x.h)} <b>${x.hs} - ${x.as}</b> ${E(x.a)}</span></div>`).join('')}</div>`:'<div class="card"><p class="mu">No previous meetings found.</p></div>';
+const luC=(m,d)=>{if(!d.lu)return '<div class="card"><p class="mu">Lineups are usually published about an hour before kick-off.</p></div>';const col=(t,x)=>`<div><h3>${E(t)} <span class="mu">${E(x.f)}</span></h3>${x.s.map(p=>`<div class="pl"><b>${E(p.n)}</b>${E(p.p)} <span class="mu">${E(p.pos)}</span></div>`).join('')}<div class="mu" style="margin-top:8px">Substitutes</div>${x.b.map(p=>`<div class="pl"><b>${E(p.n)}</b>${E(p.p)}</div>`).join('')}</div>`;return `<div class="card lu">${col(m.h,d.lu.h)}${col(m.a,d.lu.a)}</div>`};
+const tblC=d=>d.table&&d.table.length?`<div class="card"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>${d.table.map(r=>`<tr class="${r.hl?'hl':''}"><td>${r.r}</td><td>${E(r.t)}</td><td>${r.p??''}</td><td>${r.w??''}</td><td>${r.d??''}</td><td>${r.lo??''}</td><td>${r.gd??''}</td><td><b>${r.pts??''}</b></td></tr>`).join('')}</table></div>`:'<div class="card"><p class="mu">No standings for this competition.</p></div>';
+const hdr=m=>{const hs=htS(m),sc=t=>m.ev.filter(e=>e.ty==='g'&&e.tm===t).map(e=>`<div>${E(e.p)} ${e.mn}′ ⚽</div>`).join('');return `<div class="card mh"><div class="mu">${m.fl} ${E(m.lg)}</div><div class="tms" style="margin-top:10px"><div>${ic(m.h,m.hl)}<br>${E(m.h)}</div><div>${live(m)?`<div style="color:var(--lv);font-weight:700">${E(mt(m))}</div>`:`<div class="mu">${m.st==='ft'?'Full time':dt(m)+' · '+clk(m)}</div>`}<span class="big ${fl(m)}">${m.st==='sched'?'VS':m.hs+' - '+m.as}</span>${hs&&m.st!=='sched'?`<div class="mu">HT ${E(hs)}</div>`:''}</div><div>${ic(m.a,m.al)}<br>${E(m.a)}</div></div>${m.st==='ft'&&m.sp==='football'?`<div class="sco"><div>${sc('h')}</div><div style="text-align:right">${sc('a')}</div></div>`:''}${live(m)?'<span class="pill">● Match live</span>':''}</div>`};
+const mv=m=>{const s=m.st,t=st.mt,d=D[m.id];const need=f=>!d?'<p class="em">Loading…</p>':d.ok===false?'<div class="card"><p class="mu">Details are not available for this game yet.</p></div>':f(d);
+ const tabs=`<div class="tabs">${TABS[s].map(x=>`<button class="${t===x?'on':''}" data-a="mt" data-v="${x}">${x}</button>`).join('')}</div>`;let b;
+ if(t==='Overview')b=(m.sp==='football'&&s!=='sched'?`<div class="card"><h3>Events</h3>${evs(m)}</div>`:'')+(d&&d.ok?statsC(d,4)+formC(m,d):'')+(s!=='ft'?`<div class="card"><h3>Who will win?</h3><div class="cl">${vote(m)}</div></div>`:'')+`<div class="card"><h3>Match information</h3><p class="mu">${E(m.ven||'Venue to be confirmed')}${m.city?', '+E(m.city):''}</p></div>`;
+ else if(t==='Stats')b=need(x=>statsC(x)||'<div class="card"><p class="mu">Stats appear once the match starts.</p></div>');
+ else if(t==='Lineups')b=need(x=>luC(m,x));
+ else if(t==='H2H')b=need(h2hC);
+ else if(t==='Standings')b=need(tblC);
+ else b=`<div class="card"><p class="mu">${E(t)} will appear here in a coming update.</p></div>`;
  return `<button class="back" data-a="back">‹ Back</button>`+hdr(m)+tabs+b};
 function render(){
  const m=st.mid&&M.find(x=>x.id===st.mid),t=st.tab;
  const ttl={live:'LIVE',games:'ALL GAMES',tips:'TIPS',news:'NEWS',fav:'FAVORITES',lg:'LEAGUES'}[t];
  $('#hd').innerHTML=m?'':`<h1>${ttl}</h1>`+((t==='live'||t==='games')?`<div class="ch">${Object.entries(SP).map(([k,v])=>`<button class="${st.sp===k?'on':''}" data-a="sp" data-v="${k}">${v}<small>${M.filter(x=>x.sp===k&&(t==='live'?live(x):x.st!=='ft')).length}</small></button>`).join('')}</div>`:'');
  $('#hd').style.display=m?'none':'';
- const note=ld?`<p class="note">Live data from ESPN, updated ${new Date(ld).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}. Refreshes every 30 seconds.</p>`:'';
+ const note=ld?`<p class="note">Live data from ESPN, updated ${new Date(ld).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}. Refreshes every 20 seconds.</p>`:'';
  let h=m?mv(m):t==='tips'?tipsV():t==='news'?newsV():t==='lg'?lgV():t==='fav'?(grp(M.filter(x=>st.fav[x.id]))+'<p class="note">Tap ☆ on any match to follow it.</p>'):list2()+note;
  $('#app').innerHTML=h;
  $('#nav').innerHTML=NAV.map(n=>`<button class="${t===n[0]?'on':''}" data-a="nav" data-v="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join('');
 }
+async function loadD(m){if(!m)return;try{D[m.id]=await (await fetch(`/api/match?sp=${m.sp}&lg=${encodeURIComponent(m.slug)}&id=${m.id}`)).json()}catch(e){D[m.id]=D[m.id]||{ok:false}}render()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,i=+t.dataset.i;
  if(a==='nav'){st.tab=t.dataset.v;st.mid=null;st.lg=null;scrollTo(0,0)}
  else if(a==='sp')st.sp=t.dataset.v;
@@ -102,9 +123,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  else if(a==='p'){const k=+t.dataset.k;st.pk[i]=st.pk[i]===k?null:k;save()}
  else if(a==='lg'){st.lg=t.dataset.n;scrollTo(0,0)}
  else if(a==='lgb')st.lg=null;
- render()});
-async function load(){try{const j=await (await fetch('/api/scores')).json();const old={};M.forEach(x=>old[x.id]=x.hs+'-'+x.as);M=(j.matches||[]).map(x=>{if(old[x.id]!==undefined&&old[x.id]!==x.hs+'-'+x.as)x.fa=Date.now();return x});LGS=j.leagues||LGS;ld=j.updated||Date.now();err=0}catch(e){err=1}render()}
+ render();if(a==='m')loadD(M.find(x=>x.id===i))});
+async function load(){try{const j=await (await fetch('/api/scores')).json();const old={};M.forEach(x=>old[x.id]=x.hs+'-'+x.as);M=(j.matches||[]).map(x=>{if(old[x.id]!==undefined&&old[x.id]!==x.hs+'-'+x.as)x.fa=Date.now();return x});LGS=j.leagues||LGS;ld=j.updated||Date.now();err=0}catch(e){err=1}render();const o=st.mid&&M.find(x=>x.id===st.mid);if(o&&o.st!=='ft')loadD(o)}
 async function loadNews(){try{NW=(await (await fetch('/api/scores?type=news')).json()).news||[]}catch(e){}render()}
 render();load();loadNews();
-setInterval(()=>{if(!document.hidden)load()},30000);
+setInterval(()=>{if(!document.hidden)load()},20000);
+setInterval(()=>{if(!document.hidden)render()},10000);
 </script></body></html>
