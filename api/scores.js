@@ -17,6 +17,9 @@ const L = {
 const PATH = { football: 'soccer', basketball: 'basketball', hockey: 'hockey', amfootball: 'football' };
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/';
 const day = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+const clean = s => String(s || '').trim();
+// Betting / fantasy content is left out of the news feed.
+const BAD = /\b(bet|bets|betting|odds|fantasy|parlay|picks?|prediction|predictions|sportsbook|gambl\w*)\b/i;
 let LOG = [];
 const get = async url => {
   const h = { 'User-Agent': 'Mozilla/5.0 (compatible; ScoreHub/1.0)', Accept: 'application/json' };
@@ -54,23 +57,25 @@ function norm(e, j) {
   const ht0 = H.team || {}, at0 = A.team || {};
   let ev = [], ht = '';
   if (j.sp === 'football') {
-    ev = (c.details || []).filter(d => d.scoringPlay || d.yellowCard || d.redCard).map(d => ({
-      mn: parseInt((d.clock || {}).displayValue) || 0,
-      ty: d.scoringPlay ? 'g' : d.redCard ? 'r' : 'y',
-      tm: d.team && String(d.team.id) === String(ht0.id) ? 'h' : 'a',
-      p: ((d.athletesInvolved || [])[0] || {}).displayName || ''
-    }));
+    ev = (c.details || []).filter(d => d.scoringPlay || d.yellowCard || d.redCard).map(d => {
+      const ty = d.scoringPlay ? 'g' : d.redCard ? 'r' : 'y';
+      return {
+        mn: parseInt((d.clock || {}).displayValue) || 0, ty,
+        tm: d.team && String(d.team.id) === String(ht0.id) ? 'h' : 'a',
+        p: clean(((d.athletesInvolved || [])[0] || {}).displayName) || (ty === 'g' ? 'Goal' : ty === 'r' ? 'Red card' : 'Yellow card')
+      };
+    });
     const a = (H.linescores || [])[0], b = (A.linescores || [])[0];
     if (a && b && (s.period >= 2 || st === 'ft')) ht = a.value + '-' + b.value;
   }
   return {
     id: Number(e.id), sp: j.sp, slug: j.slug, lg: j.name, fl: j.flag, pr: j.pr,
-    h: ht0.shortDisplayName || ht0.displayName || 'TBD', a: at0.shortDisplayName || at0.displayName || 'TBD',
+    h: clean(ht0.shortDisplayName || ht0.displayName) || 'TBD', a: clean(at0.shortDisplayName || at0.displayName) || 'TBD',
     hl: ht0.logo || '', al: at0.logo || '', st,
     mn: st === 'live' ? label(j.sp, s, nm) : null,
     hs: Number(H.score) || 0, as: Number(A.score) || 0,
     t: e.date, ts: Date.parse(e.date), ht, ev,
-    ven: (c.venue || {}).fullName || '', city: ((c.venue || {}).address || {}).city || ''
+    ven: clean((c.venue || {}).fullName), city: clean(((c.venue || {}).address || {}).city)
   };
 }
 
@@ -78,15 +83,20 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=60');
   LOG = [];
   const now = Date.now();
+  const dbg = req.query && req.query.debug;
   if (req.query && req.query.type === 'news') {
     const src = [['Football', 'soccer/eng.1'], ['Football', 'soccer/uefa.champions'], ['Football', 'soccer/esp.1'], ['Basketball', 'basketball/nba'], ['Hockey', 'hockey/nhl'], ['AM. Football', 'football/nfl']];
     const out = await Promise.all(src.map(async ([sp, p]) => {
-      const d = await get(BASE + p + '/news?limit=6');
-      return ((d && d.articles) || []).map(a => ({ sp, title: a.headline, url: a.links && a.links.web && a.links.web.href, ts: Date.parse(a.published) || 0 })).filter(a => a.title && a.url);
+      const d = await get(BASE + p + '/news?limit=8');
+      return ((d && d.articles) || []).map(a => ({
+        sp, title: clean(a.headline),
+        url: String((a.links && a.links.web && a.links.web.href) || '').replace(/^http:\/\//, 'https://'),
+        ts: Date.parse(a.published) || 0
+      })).filter(a => a.title && a.url && !BAD.test(a.title));
     }));
     const seen = {};
     const news = out.flat().filter(a => !seen[a.url] && (seen[a.url] = 1)).sort((a, b) => b.ts - a.ts).slice(0, 24);
-    return res.status(200).json({ news, log: req.query.debug ? LOG : undefined });
+    return res.status(200).json({ news, log: dbg ? LOG : undefined });
   }
   const rng = day(new Date(now - 864e5)) + '-' + day(new Date(now + 864e5));
   const jobs = [];
@@ -99,5 +109,5 @@ module.exports = async (req, res) => {
   const all = out.flat();
   const matches = all.filter(m => m.st === 'live' || (m.st === 'ft' && m.ts > now - 18 * 36e5) || (m.st === 'sched' && m.ts < now + 30 * 36e5));
   const leagues = jobs.map(j => ({ slug: j.slug, name: j.name, flag: j.flag, sp: j.sp }));
-  res.status(200).json({ updated: now, matches, leagues, raw: all.length, log: req.query.debug ? LOG.slice(0, 60) : undefined });
+  res.status(200).json({ updated: now, matches, leagues, raw: dbg ? all.length : undefined, log: dbg ? LOG.slice(0, 60) : undefined });
 };
