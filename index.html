@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ScoreHub – Live Scores</title>
+<meta name="description" content="Live football, basketball, hockey and American football scores with lineups, H2H and standings.">
+<meta name="theme-color" content="#090b10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#f2f4f8;--cd:#fff;--tx:#10131a;--mu:#76809a;--ac:#2f6bff;--lv:#e5303a;--ok:#1fa853;--wn:#e8a800;--bd:#e2e6ee;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#090b10;--cd:#151922;--tx:#eef1f7;--mu:#8791a8;--bd:#232a38;color-scheme:dark}}
@@ -73,7 +76,7 @@ const htS=m=>{if(m.ht)return m.ht;if(m.sp!=='football'||!(m.st==='ft'||m.mn==='H
 const clk=m=>new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const dt=m=>new Date(m.t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
 const ic=(n,l)=>l?`<img class="ic" src="${E(l)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<i class="ic" style="background:hsl(${[...n].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360} 55% 42%)">${E(n[0])}</i>`;
-const row=m=>`<div class="rw" data-a="m" data-i="${m.id}"><div class="tm ${live(m)?'lv':''}">${m.st==='sched'?clk(m):m.st==='ft'?'FT':E(mt(m))}</div><div class="tt"><div>${ic(m.h,m.hl)}${E(m.h)}</div><div>${ic(m.a,m.al)}${E(m.a)}</div></div><div class="sc ${live(m)?'':'fin'} ${fl(m)}">${m.st==='sched'?'<b>-</b><b>-</b>':`<b>${m.hs}</b><b>${m.as}</b>`}</div><button class="sr ${st.fav[m.id]?'on':''}" data-a="f" data-i="${m.id}">${st.fav[m.id]?'★':'☆'}</button></div>`;
+const row=m=>`<div class="rw" data-a="m" data-i="${m.id}"><div class="tm ${live(m)?'lv':''}" ${live(m)?`data-lm="${m.id}"`:''}>${m.st==='sched'?clk(m):m.st==='ft'?'FT':E(mt(m))}</div><div class="tt"><div>${ic(m.h,m.hl)}${E(m.h)}</div><div>${ic(m.a,m.al)}${E(m.a)}</div></div><div class="sc ${live(m)?'':'fin'} ${fl(m)}">${m.st==='sched'?'<b>-</b><b>-</b>':`<b>${m.hs}</b><b>${m.as}</b>`}</div><button class="sr ${st.fav[m.id]?'on':''}" data-a="f" data-i="${m.id}" aria-label="Favorite">${st.fav[m.id]?'★':'☆'}</button></div>`;
 const grp=l=>{const g={};[...l].sort((a,b)=>a.pr-b.pr||a.ts-b.ts).forEach(m=>(g[m.lg]=g[m.lg]||[]).push(m));return Object.entries(g).map(([k,v])=>`<div class="lh"><span>${v[0].fl}</span><b>${E(k)}</b></div>${v.map(row).join('')}`).join('')||'<p class="em">No matches here.</p>'};
 const vote=m=>`<div class="vt">${[0,1,2].map(k=>(k===1&&m.sp!=='football')?'':`<button class="k${k} ${st.pk[m.id]===k?'on':''}" data-a="p" data-i="${m.id}" data-k="${k}" ${m.st==='ft'?'disabled':''}>${E([m.h,'Draw',m.a][k])}</button>`).join('')}</div>`;
 const evI={g:'⚽',y:'🟨',r:'🟥'};
@@ -91,7 +94,7 @@ const statsC=(d,n)=>d.stats&&d.stats.length?`<div class="card"><h3>Stats</h3>${d
 const h2hC=d=>d.h2h&&d.h2h.length?`<div class="card"><h3>Previous meetings</h3>${d.h2h.map(x=>`<div class="hr"><span class="mu">${new Date(x.t).toLocaleDateString([],{year:'2-digit',month:'short',day:'numeric'})}</span><span style="flex:1;text-align:center">${E(x.h)} <b>${x.hs} - ${x.as}</b> ${E(x.a)}</span></div>`).join('')}</div>`:'<div class="card"><p class="mu">No previous meetings found.</p></div>';
 const luC=(m,d)=>{if(!d.lu)return '<div class="card"><p class="mu">Lineups are usually published about an hour before kick-off.</p></div>';const col=(t,x)=>`<div><h3>${E(t)} <span class="mu">${E(x.f)}</span></h3>${x.s.map(p=>`<div class="pl"><b>${E(p.n)}</b>${E(p.p)} <span class="mu">${E(p.pos)}</span></div>`).join('')}<div class="mu" style="margin-top:8px">Substitutes</div>${x.b.map(p=>`<div class="pl"><b>${E(p.n)}</b>${E(p.p)}</div>`).join('')}</div>`;return `<div class="card lu">${col(m.h,d.lu.h)}${col(m.a,d.lu.a)}</div>`};
 const tblC=d=>d.table&&d.table.length?`<div class="card"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>${d.table.map(r=>`<tr class="${r.hl?'hl':''}"><td>${r.r}</td><td>${E(r.t)}</td><td>${r.p??''}</td><td>${r.w??''}</td><td>${r.d??''}</td><td>${r.lo??''}</td><td>${r.gd??''}</td><td><b>${r.pts??''}</b></td></tr>`).join('')}</table></div>`:'<div class="card"><p class="mu">No standings for this competition.</p></div>';
-const hdr=m=>{const hs=htS(m),sc=t=>m.ev.filter(e=>e.ty==='g'&&e.tm===t).map(e=>`<div>${E(e.p)} ${e.mn}′ ⚽</div>`).join('');return `<div class="card mh"><div class="mu">${m.fl} ${E(m.lg)}</div><div class="tms" style="margin-top:10px"><div>${ic(m.h,m.hl)}<br>${E(m.h)}</div><div>${live(m)?`<div style="color:var(--lv);font-weight:700">${E(mt(m))}</div>`:`<div class="mu">${m.st==='ft'?'Full time':dt(m)+' · '+clk(m)}</div>`}<span class="big ${fl(m)}">${m.st==='sched'?'VS':m.hs+' - '+m.as}</span>${hs&&m.st!=='sched'?`<div class="mu">HT ${E(hs)}</div>`:''}</div><div>${ic(m.a,m.al)}<br>${E(m.a)}</div></div>${m.st==='ft'&&m.sp==='football'?`<div class="sco"><div>${sc('h')}</div><div style="text-align:right">${sc('a')}</div></div>`:''}${live(m)?'<span class="pill">● Match live</span>':''}</div>`};
+const hdr=m=>{const hs=htS(m),sc=t=>m.ev.filter(e=>e.ty==='g'&&e.tm===t).map(e=>`<div>${E(e.p)} ${e.mn}′ ⚽</div>`).join('');return `<div class="card mh"><div class="mu">${m.fl} ${E(m.lg)}</div><div class="tms" style="margin-top:10px"><div>${ic(m.h,m.hl)}<br>${E(m.h)}</div><div>${live(m)?`<div style="color:var(--lv);font-weight:700" data-lm="${m.id}">${E(mt(m))}</div>`:`<div class="mu">${m.st==='ft'?'Full time':dt(m)+' · '+clk(m)}</div>`}<span class="big ${fl(m)}">${m.st==='sched'?'VS':m.hs+' - '+m.as}</span>${hs&&m.st!=='sched'?`<div class="mu">HT ${E(hs)}</div>`:''}</div><div>${ic(m.a,m.al)}<br>${E(m.a)}</div></div>${m.st==='ft'&&m.sp==='football'?`<div class="sco"><div>${sc('h')}</div><div style="text-align:right">${sc('a')}</div></div>`:''}${live(m)?'<span class="pill">● Match live</span>':''}</div>`};
 const mv=m=>{const s=m.st,t=st.mt,d=D[m.id];const need=f=>!d?'<p class="em">Loading…</p>':d.ok===false?'<div class="card"><p class="mu">Details are not available for this game yet.</p></div>':f(d);
  const tabs=`<div class="tabs">${TABS[s].map(x=>`<button class="${t===x?'on':''}" data-a="mt" data-v="${x}">${x}</button>`).join('')}</div>`;let b;
  if(t==='Overview')b=(m.sp==='football'&&s!=='sched'?`<div class="card"><h3>Events</h3>${evs(m)}</div>`:'')+(d&&d.ok?statsC(d,4)+formC(m,d):'')+(s!=='ft'?`<div class="card"><h3>Who will win?</h3><div class="cl">${vote(m)}</div></div>`:'')+`<div class="card"><h3>Match information</h3><p class="mu">${E(m.ven||'Venue to be confirmed')}${m.city?', '+E(m.city):''}</p></div>`;
@@ -113,20 +116,21 @@ function render(){
 }
 async function loadD(m){if(!m)return;try{D[m.id]=await (await fetch(`/api/match?sp=${m.sp}&lg=${encodeURIComponent(m.slug)}&id=${m.id}`)).json()}catch(e){D[m.id]=D[m.id]||{ok:false}}render()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,i=+t.dataset.i;
- if(a==='nav'){st.tab=t.dataset.v;st.mid=null;st.lg=null;scrollTo(0,0)}
+ if(a==='nav'){if(st.mid)history.replaceState(null,'');st.tab=t.dataset.v;st.mid=null;st.lg=null;scrollTo(0,0)}
  else if(a==='sp')st.sp=t.dataset.v;
- else if(a==='m'){st.mid=i;st.mt='Overview';scrollTo(0,0)}
+ else if(a==='m'){st.mid=i;st.mt='Overview';history.pushState({m:i},'');scrollTo(0,0)}
  else if(a==='mt')st.mt=t.dataset.v;
  else if(a==='fo')st.fo[t.dataset.v]=!fopen(t.dataset.v);
- else if(a==='back')st.mid=null;
+ else if(a==='back'){history.back();return}
  else if(a==='f'){st.fav[i]=!st.fav[i];save()}
  else if(a==='p'){const k=+t.dataset.k;st.pk[i]=st.pk[i]===k?null:k;save()}
  else if(a==='lg'){st.lg=t.dataset.n;scrollTo(0,0)}
  else if(a==='lgb')st.lg=null;
  render();if(a==='m')loadD(M.find(x=>x.id===i))});
+window.addEventListener('popstate',e=>{st.mid=(e.state&&e.state.m)||null;st.mt='Overview';render();const o=st.mid&&M.find(x=>x.id===st.mid);if(o)loadD(o)});
 async function load(){try{const j=await (await fetch('/api/scores')).json();const old={};M.forEach(x=>old[x.id]=x.hs+'-'+x.as);M=(j.matches||[]).map(x=>{if(old[x.id]!==undefined&&old[x.id]!==x.hs+'-'+x.as)x.fa=Date.now();return x});LGS=j.leagues||LGS;ld=j.updated||Date.now();err=0}catch(e){err=1}render();const o=st.mid&&M.find(x=>x.id===st.mid);if(o&&o.st!=='ft')loadD(o)}
-async function loadNews(){try{NW=(await (await fetch('/api/scores?type=news')).json()).news||[]}catch(e){}render()}
+async function loadNews(){try{NW=(await (await fetch('/api/scores?type=news')).json()).news||[]}catch(e){}if(st.tab==='news')render()}
 render();load();loadNews();
 setInterval(()=>{if(!document.hidden)load()},20000);
-setInterval(()=>{if(!document.hidden)render()},10000);
+setInterval(()=>{if(document.hidden)return;document.querySelectorAll('[data-lm]').forEach(el=>{const m=M.find(x=>x.id===+el.dataset.lm);if(m)el.textContent=mt(m)})},10000);
 </script></body></html>
