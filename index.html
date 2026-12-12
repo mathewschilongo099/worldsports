@@ -100,7 +100,7 @@ function merge(){const ex=new Map();[...AFD,...AFL].forEach(x=>ex.set(x.id,x));c
  ES.forEach(e=>{if(e.st!=='live'){e.cx=null;return}e.cx=[...AFL.filter(x=>x.st==='live'&&same(e,x)).map(x=>({n:'API-Football',hs:x.hs,as:x.as})),...CHK.filter(x=>same(e,x)).map(x=>({n:'BigBalls',hs:x.hs,as:x.as}))]});
  M=[...ES,...extra]}
 const live=m=>m.st==='live',fl=m=>Date.now()-(m.fa||0)<4000?'fl':'';
-const mt=m=>{if(typeof m.mn!=='number')return m.mn||'';if(m.st!=='live'||m.mn===0)return m.mn+'\u2032';const elapsed=Math.max(0,Math.floor((Date.now()-(m.u||ld))/60000));return (m.mn+Math.min(elapsed,10))+'\u2032'};
+const mt=m=>{if(m.st!=='live'||m.mn==null||m.mn===0)return m.mn?(typeof m.mn==='number'?m.mn+'\u2032':m.mn):'';const raw=String(m.mn).trim();if(!/^\d{1,3}\s*['\u2032]?$/.test(raw))return m.mn;const base=parseInt(raw,10);if(!Number.isFinite(base))return m.mn;const elapsed=Math.max(0,Math.floor((Date.now()-(m.u||ld))/60000));return (base+Math.min(elapsed,10))+'\u2032'};
 const htS=m=>{if(m.ht)return m.ht;if(m.sp!=='football'||!(m.st==='ft'||m.mn==='HT'||m.mn>45))return '';const g=m.ev.filter(e=>e.ty==='g'&&e.mn<=45);return g.filter(e=>e.tm==='h').length+'-'+g.filter(e=>e.tm==='a').length};
 const clk=m=>new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const dt=m=>new Date(m.t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
