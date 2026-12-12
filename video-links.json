@@ -1,0 +1,9 @@
+{
+  "matches": [
+    {
+      "matchId": "REPLACE_WITH_MATCH_ID",
+      "embedUrl": "https://your-authorized-provider.example/embed/VIDEO_ID",
+      "label": "Watch live"
+    }
+  ]
+}
