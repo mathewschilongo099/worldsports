@@ -78,6 +78,63 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 3px;t
 .video-tools{display:flex;justify-content:flex-end;margin-top:8px}
 .video-tools button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:9px;padding:9px 12px;font:inherit;font-size:13px}.hr .mu{width:70px}
 
+
+/* WorldSports clean UI refinement — score, cards, typography, and mobile fit */
+:root{--ac:#3977ff;--lv:#f04455;--ok:#25b875;--bd:#252d3b;--cd:#151b26;--bg:#0b0e14;--tx:#f2f5fb;--mu:#929db2;color-scheme:dark}
+body{font-size:14px;line-height:1.48;letter-spacing:0}
+.hd{background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:1px solid var(--bd)}
+main{width:100%;max-width:900px;margin:0 auto;padding:0 14px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:18px;padding:16px;margin:12px 0;box-shadow:none}
+.card h3{font-size:15px;font-weight:750;letter-spacing:-.15px;margin-bottom:10px}
+.lh{font-size:12px;font-weight:750;letter-spacing:.15px;padding:17px 5px 8px}
+.rw{background:var(--cd);border:1px solid var(--bd);border-radius:14px;min-height:68px;padding:11px 10px;margin-bottom:7px;gap:9px}
+.tm{width:50px;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+.tt{flex:1;min-width:0}
+.tt div{min-width:0;gap:7px;font-size:13px;font-weight:600;line-height:1.4}
+.tt div img,.tt div .ic{width:20px;height:20px;flex:0 0 20px}
+.sc{min-width:28px;font-size:13px;line-height:1.6;font-variant-numeric:tabular-nums}
+.sc b{padding:0 5px;border-radius:5px}
+.sr{font-size:20px;padding:5px;min-width:30px}
+.tabs{margin:10px -14px 0;padding:0 10px;background:var(--bg);border-bottom:1px solid var(--bd);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{padding:13px 14px;font-size:13px;font-weight:650}
+.tabs .on{border-bottom:3px solid var(--ac);color:#78a0ff}
+.mh{padding:17px 13px;text-align:center}
+.mh>.mu{font-size:12px;font-weight:650}
+.tms{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:14px!important}
+.tms>div{min-width:0;flex:initial;font-weight:650;text-align:center;overflow-wrap:anywhere}
+.tms>div:first-child,.tms>div:last-child{font-size:13px;line-height:1.35}
+.tms>div:first-child .ic,.tms>div:last-child .ic{width:44px;height:44px;font-size:17px;margin:0 auto 7px}
+.tms>div:nth-child(2){min-width:max-content;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tms>div:nth-child(2)>div:first-child{font-size:13px;line-height:1.3;white-space:nowrap}
+.big{font-size:clamp(30px,8vw,42px);font-weight:850;letter-spacing:-1px;white-space:nowrap;line-height:1.1;margin:9px 0 7px;padding:0}
+.mh .mu{font-size:12px}
+.pill{background:#07090e;border:1px solid var(--bd);border-radius:999px;padding:7px 14px;font-weight:650}
+.ev{gap:8px;padding:8px 0;font-size:13px;line-height:1.35}
+.ev b{width:36px;flex:0 0 36px;font-variant-numeric:tabular-nums}
+.ev .chip{min-width:42px;text-align:center}
+.bar{margin:5px 0 12px;gap:9px}
+.bar span{width:38px;font-variant-numeric:tabular-nums;font-weight:700}
+.bl{margin:12px 0 4px;font-size:12px;font-weight:600}
+.lu{grid-template-columns:minmax(0,1fr);gap:10px}
+.lu>div{background:color-mix(in srgb,var(--bg) 65%,var(--cd));border:1px solid var(--bd);border-radius:14px;padding:13px}
+.lu>div>h3{font-size:14px}
+.lu .pl{grid-template-columns:28px minmax(0,1fr) auto;gap:7px;padding:9px 1px;font-size:13px}
+.lu .pl .player-name{overflow-wrap:break-word;word-break:normal}
+.lu .pl .mu{font-size:10px}
+.sub-title{font-size:10px;letter-spacing:1px}
+.lg{border:1px solid var(--bd);border-radius:13px;padding:13px 14px;margin:6px 0;font-size:14px;font-weight:650}
+.news{padding:14px 4px}
+a.vid{padding:10px 0}
+.video-card{border:1px solid var(--bd);border-radius:16px}
+.nav{background:color-mix(in srgb,var(--cd) 96%,transparent);border-top:1px solid var(--bd);box-shadow:0 -8px 24px rgba(0,0,0,.22);backdrop-filter:blur(16px)}
+.nav button{min-height:58px;padding:6px 0;font-size:10px;font-weight:600}
+.nav span{font-size:19px}
+.nav .on{color:#78a0ff}
+.em,.note{font-size:12px;line-height:1.5}
+@media(min-width:600px){.lu{grid-template-columns:repeat(2,minmax(0,1fr))}.mh{padding:22px}.tms{gap:20px}.tms>div:first-child,.tms>div:last-child{font-size:15px}}
+@media(max-width:360px){main{padding:0 10px}.rw{gap:6px;padding:9px 7px}.tm{width:42px}.tt div{font-size:12px}.sc{min-width:24px;font-size:12px}.sr{min-width:26px;padding:3px}.tms{gap:5px}.tms>div:first-child .ic,.tms>div:last-child .ic{width:36px;height:36px}.big{font-size:29px}}
+@media(prefers-reduced-motion:reduce){.minute-mark{animation:none;opacity:.65}.rw,.ch button,.nav button{transition:none}}
 /* WorldSports unified mobile-first visual polish */
 body{font-size:14px;line-height:1.45;letter-spacing:.05px}
 .hd{padding:12px 14px 8px;border-bottom:1px solid color-mix(in srgb,var(--bd) 75%,transparent);backdrop-filter:blur(14px)}
@@ -130,7 +187,7 @@ function merge(){const ex=new Map();[...AFD,...AFL].forEach(x=>ex.set(x.id,x));c
  M=[...ES,...extra]}
 const live=m=>m.st==='live',fl=m=>Date.now()-(m.fa||0)<4000?'fl':'';
 const mt=m=>{if(m.st!=='live'||m.mn==null||m.mn===0)return m.mn?(typeof m.mn==='number'?m.mn+'\u2032':m.mn):'';const raw=String(m.mn).trim();if(!/^\d{1,3}\s*['\u2032]?$/.test(raw))return m.mn;const base=parseInt(raw,10);if(!Number.isFinite(base))return m.mn;const elapsed=Math.max(0,Math.floor((Date.now()-(m.u||ld))/60000));return (base+Math.min(elapsed,10))+'\u2032'};
-const clockHTML=m=>{const s=String(mt(m));const match=s.match(/^(\\d{1,3})([′'’])$/);return match?match[1]+'<span class="minute-mark">'+match[2]+'</span>':E(s)};const htS=m=>{if(m.ht)return m.ht;if(m.sp!=='football'||!(m.st==='ft'||m.mn==='HT'||m.mn>45))return '';const g=m.ev.filter(e=>e.ty==='g'&&e.mn<=45);return g.filter(e=>e.tm==='h').length+'-'+g.filter(e=>e.tm==='a').length};
+const clockHTML=m=>{const s=String(mt(m));const match=s.match(/^(\d{1,3})([′'’])$/);return match?match[1]+'<span class="minute-mark">'+match[2]+'</span>':E(s)};const htS=m=>{if(m.ht)return m.ht;if(m.sp!=='football'||!(m.st==='ft'||m.mn==='HT'||m.mn>45))return '';const g=m.ev.filter(e=>e.ty==='g'&&e.mn<=45);return g.filter(e=>e.tm==='h').length+'-'+g.filter(e=>e.tm==='a').length};
 const clk=m=>new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const dt=m=>new Date(m.t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
 const ic=(n,l)=>l?`<img class="ic" src="${E(l)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<i class="ic" style="background:hsl(${[...n].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360} 55% 42%)">${E(n[0])}</i>`;
