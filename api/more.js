@@ -21,6 +21,8 @@ const emo = u => {
   return m ? String.fromCodePoint(...[...m[1].toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : '🌍';
 };
 const MAP = { NS: 'sched', TBD: 'sched', '1H': 'live', '2H': 'live', HT: 'live', ET: 'live', BT: 'live', P: 'live', INT: 'live', LIVE: 'live', FT: 'ft', AET: 'ft', PEN: 'ft' };
+// Clips that are not match highlights are dropped (press conferences, reactions, previews).
+const NOT_HL = /pre-?match|post-?match|reaction|press conference|interview|preview|training|behind the scenes/i;
 
 function af(f, withEv) {
   const fx = f.fixture || {}, s = fx.status || {}, st = MAP[s.short];
@@ -82,10 +84,10 @@ module.exports = async (req, res) => {
     else {
       const ds = [day(), new Date(now - 864e5).toISOString().slice(0, 10)];
       const rs = await Promise.all(ds.map(x => get('https://soccer.highlightly.net/highlights?date=' + x + '&limit=40', { 'x-rapidapi-key': key }, 'hl')));
-      const items = rs.flatMap(r => (r && r.data) || []).map(x => {
+      const items = rs.flatMap(r => (r && r.data) || []).filter(x => !x.category || /highlight/i.test(x.category)).map(x => {
         const m = x.match || {};
         return { id: x.id, title: String(x.title || '').trim(), url: x.url || '', img: x.imgUrl || '', ch: String(x.channel || '').trim(), h: m.homeTeam && m.homeTeam.name, a: m.awayTeam && m.awayTeam.name, ts: Date.parse(m.date), lg: (m.league || {}).name || '' };
-      }).filter(x => x.url && x.h && x.a);
+      }).filter(x => x.url && x.h && x.a && !NOT_HL.test(x.title));
       if (rs.some(Boolean)) out = { ok: true, updated: now, items };
     }
   }
