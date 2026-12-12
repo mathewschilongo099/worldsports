@@ -69,8 +69,9 @@ function norm(e, j) {
     if (a && b && (s.period >= 2 || st === 'ft')) ht = a.value + '-' + b.value;
   }
   return {
-    id: Number(e.id), sp: j.sp, slug: j.slug, lg: j.name, fl: j.flag, pr: j.pr,
+    id: Number(e.id), sp: j.sp, src: 'espn', slug: j.slug, lg: j.name, fl: j.flag, pr: j.pr,
     h: clean(ht0.shortDisplayName || ht0.displayName) || 'TBD', a: clean(at0.shortDisplayName || at0.displayName) || 'TBD',
+    hf: clean(ht0.displayName), af: clean(at0.displayName),
     hl: ht0.logo || '', al: at0.logo || '', st,
     mn: st === 'live' ? label(j.sp, s, nm) : null,
     hs: Number(H.score) || 0, as: Number(A.score) || 0,
