@@ -58,7 +58,12 @@ a.vid{display:flex;gap:10px;color:inherit;text-decoration:none;padding:8px 0;ali
 .W{background:var(--ok)}.D{background:var(--wn)}.L{background:var(--lv)}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 3px;text-align:center}td:nth-child(2),th:nth-child(2){text-align:left}th{color:var(--mu);font-weight:500}tr.hl{background:rgba(47,107,255,.15)}
 .lu{display:flex;gap:12px}.lu>div{flex:1;min-width:0}.pl{padding:4px 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl b{display:inline-block;width:24px;color:var(--mu)}
-.hr{display:flex;gap:8px;padding:7px 0;font-size:14px}.hr .mu{width:70px}
+.hr{display:flex;gap:8px;padding:7px 0;font-size:14px}
+.video-card{background:var(--cd);border-radius:14px;padding:12px;margin:10px 0}
+.video-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:10px}
+.video-stage iframe{display:block;width:100%;height:100%;border:0;background:#000}
+.video-tools{display:flex;justify-content:flex-end;margin-top:8px}
+.video-tools button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:9px;padding:9px 12px;font:inherit;font-size:13px}.hr .mu{width:70px}
 </style></head><body>
 <div class="hd" id="hd"></div><main id="app"></main>
 <nav class="nav" id="nav"></nav>
@@ -67,7 +72,9 @@ const $=s=>document.querySelector(s);
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SP={football:'Football',basketball:'Basketball',hockey:'Hockey',amfootball:'AM. Football'};
 const NAV=[['games','📅','Games'],['live','🔴','Live'],['tips','🎯','Tips'],['news','📰','News'],['fav','⭐','Favs'],['lg','🏆','Leagues']];
-const tabsFor=m=>m.st==='live'?['Overview','Stats','Lineups','H2H','Standings']:m.st==='ft'?['Overview',...(hlOf(m).length?['Highlights']:[]),'Stats','Lineups','H2H','Standings','Chat']:['Overview','Lineups','H2H','Standings','Chat','Odds','Tips'];
+let VIDEO_LINKS=[];
+const videoFor=m=>VIDEO_LINKS.find(v=>String(v.matchId)===String(m.id)&&typeof v.embedUrl==='string'&&/^https?:\\/\\//i.test(v.embedUrl));
+const tabsFor=m=>[...(m.st==='live'?['Overview','Stats','Lineups','H2H','Standings']:m.st==='ft'?['Overview',...(hlOf(m).length?['Highlights']:[]),'Stats','Lineups','H2H','Standings','Chat']:['Overview','Lineups','H2H','Standings','Chat','Odds','Tips']),...(videoFor(m)?['Watch Video']:[])];
 let M=[],ES=[],AFL=[],AFD=[],CHK=[],HL=[],NW=[],LGS=[],D={},ld=0,err=0,st={tab:'live',sp:'football',mid:null,lg:null,fav:{},pk:{},fo:{},mt:'Overview'};
 try{Object.assign(st,JSON.parse(localStorage.getItem('sh')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('sh',JSON.stringify({fav:st.fav,pk:st.pk}))}catch(e){}};
@@ -110,10 +117,12 @@ const luC=(m,d)=>{if(!d.lu)return '<div class="card"><p class="mu">Lineups are u
 const tblC=d=>d.table&&d.table.length?`<div class="card"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>${d.table.map(r=>`<tr class="${r.hl?'hl':''}"><td>${r.r}</td><td>${E(r.t)}</td><td>${r.p??''}</td><td>${r.w??''}</td><td>${r.d??''}</td><td>${r.lo??''}</td><td>${r.gd??''}</td><td><b>${r.pts??''}</b></td></tr>`).join('')}</table></div>`:'<div class="card"><p class="mu">No standings for this competition.</p></div>';
 const cxC=m=>{if(!m.cx||!m.cx.length)return '';const bad=m.cx.filter(c=>c.hs!==m.hs||c.as!==m.as);return bad.length?`<div class="mu" style="color:var(--wn)">\u26a0 Sources differ: ESPN ${m.hs}-${m.as} \u00b7 ${bad.map(c=>E(c.n)+' '+c.hs+'-'+c.as).join(' \u00b7 ')}</div>`:`<div class="mu" style="color:var(--ok)">\u2713 Score confirmed by ${m.cx.length+1} sources</div>`};
 const hdr=m=>{const hs=htS(m),sc=t=>m.ev.filter(e=>e.ty==='g'&&e.tm===t).map(e=>`<div>${E(e.p)} ${e.mn}\u2032 \u26bd</div>`).join('');return `<div class="card mh"><div class="mu">${m.fl} ${E(m.lg)}</div><div class="tms" style="margin-top:10px"><div>${ic(m.h,m.hl)}<br>${E(m.h)}</div><div>${live(m)?`<div style="color:var(--lv);font-weight:700" data-lm="${m.id}">${E(mt(m))}</div>`:`<div class="mu">${m.st==='ft'?'Full time':dt(m)+' \u00b7 '+clk(m)}</div>`}<span class="big ${fl(m)}">${m.st==='sched'?'VS':m.hs+' - '+m.as}</span>${hs&&m.st!=='sched'?`<div class="mu">HT ${E(hs)}</div>`:''}</div><div>${ic(m.a,m.al)}<br>${E(m.a)}</div></div>${m.st==='ft'&&m.sp==='football'?`<div class="sco"><div>${sc('h')}</div><div style="text-align:right">${sc('a')}</div></div>`:''}${live(m)?'<span class="pill">\u25cf Match live</span>':''}${cxC(m)}</div>`};
+const videoC=m=>{const v=videoFor(m);if(!v)return '<div class="card"><p class="mu">No video is configured for this match.</p></div>';const src=E(v.embedUrl);return `<div class="video-card"><h3>${E(v.label||'Watch video')}</h3><div class="video-stage" data-video-stage><iframe src="${src}" title="${E(v.label||'Match video')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="video-tools"><button data-a="vfs" type="button">⛶ Full screen</button></div><p class="mu" style="margin-top:8px">Video supplied by the configured provider. Playback and embedding availability depend on that provider.</p></div>`};
 const mv=m=>{const s=m.st,t=st.mt,d=D[m.id];const need=f=>!d?'<p class="em">Loading\u2026</p>':d.ok===false?'<div class="card"><p class="mu">Detailed stats, lineups and tables are available for major leagues only.</p></div>':f(d);
  const tabs=`<div class="tabs">${tabsFor(m).map(x=>`<button class="${t===x?'on':''}" data-a="mt" data-v="${x}">${x}</button>`).join('')}</div>`;let b;
  const srcN=m.src==='espn'?'ESPN \u00b7 updates every 20 seconds':'API-Football \u00b7 free feed, updates about every 15 minutes';
  if(t==='Overview')b=(m.sp==='football'&&s!=='sched'?`<div class="card"><h3>Events</h3>${evs(m)}</div>`:'')+(d&&d.ok?statsC(d,4)+formC(m,d):'')+(s!=='ft'?`<div class="card"><h3>Who will win?</h3><div class="cl">${vote(m)}</div></div>`:'')+`<div class="card"><h3>Match information</h3><p class="mu">${E(m.ven||'Venue to be confirmed')}${m.city?', '+E(m.city):''}</p><p class="mu" style="margin-top:6px">Source: ${srcN}</p></div>`;
+ else if(t==='Watch Video')b=videoC(m);
  else if(t==='Highlights')b=`<div class="card"><h3>Highlights</h3>${hlOf(m).map(vidC).join('')||'<p class="mu">No highlights yet.</p>'}</div>`;
  else if(t==='Stats')b=need(x=>statsC(x)||'<div class="card"><p class="mu">Stats appear once the match starts.</p></div>');
  else if(t==='Lineups')b=need(x=>luC(m,x));
@@ -148,7 +157,8 @@ window.addEventListener('popstate',e=>{st.mid=(e.state&&e.state.m)||null;st.mt='
 async function load(){try{const j=await (await fetch('/api/scores')).json();const old={};ES.forEach(x=>old[x.id]=x.hs+'-'+x.as);ES=(j.matches||[]).map(x=>{if(old[x.id]!==undefined&&old[x.id]!==x.hs+'-'+x.as)x.fa=Date.now();x.u=j.updated;return x});LGS=j.leagues||LGS;ld=j.updated||Date.now();err=0;merge()}catch(e){err=1}render();const o=st.mid&&M.find(x=>x.id===st.mid);if(o&&o.st!=='ft')loadD(o)}
 async function more(k,f){try{const j=await (await fetch('/api/more?k='+k)).json();if(j.ok){f(j.items.map(x=>({...x,u:j.updated,hl:x.hid?logo(x.hid):x.hl,al:x.aid?logo(x.aid):x.al})));merge()}}catch(e){}render()}
 async function loadNews(){try{NW=(await (await fetch('/api/scores?type=news')).json()).news||[]}catch(e){}if(st.tab==='news')render()}
-render();load();loadNews();
+async function loadVideos(){try{const r=await fetch('/video-links.json');if(r.ok){const j=await r.json();VIDEO_LINKS=Array.isArray(j.matches)?j.matches:[]}}catch(e){}render()}
+render();load();loadNews();loadVideos();
 more('live',x=>AFL=x);more('day',x=>AFD=x);more('chk',x=>CHK=x);more('hl',x=>HL=x);
 setInterval(()=>{if(!document.hidden)load()},20000);
 setInterval(()=>{if(!document.hidden)more('live',x=>AFL=x)},300000);
