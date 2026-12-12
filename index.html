@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ScoreHub – Live Scores</title>
-<meta name="description" content="Live football, basketball, hockey and American football scores with lineups, H2H and standings.">
+<title>WorldSports — Live Scores & Match Centre</title>
+<meta name="description" content="WorldSports live scores, fixtures, match statistics, lineups, highlights and video for football, basketball, hockey and more.">
 <meta name="theme-color" content="#090b10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
 <style>
@@ -14,7 +14,16 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:72px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
 .hd{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);padding:10px 12px 6px}
-.hd h1{font-size:17px;text-align:center;font-weight:800}
+.hd h1{font-size:19px;text-align:center;font-weight:850;letter-spacing:-.4px}
+.hd h1::before{content:"🌍 ";font-size:17px}
+.ch{scrollbar-width:none}.ch::-webkit-scrollbar{display:none}
+.ch button{transition:background .16s,border-color .16s;min-height:36px}
+.ch .on{background:color-mix(in srgb,var(--ac) 10%,var(--cd))}
+.rw{min-height:66px;transition:background .15s;border:1px solid transparent}
+.rw:active{background:color-mix(in srgb,var(--ac) 6%,var(--cd))}
+.lh{font-size:13px;font-weight:650;color:var(--mu)}
+.sec{font-size:12px;letter-spacing:.7px;text-transform:uppercase}
+.nav button{transition:color .15s}
 .ch{display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px}
 .ch button{white-space:nowrap;border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:20px;padding:8px 14px;font:inherit}
 .ch .on{border-color:var(--ac);color:var(--ac);font-weight:700}
@@ -91,7 +100,7 @@ function merge(){const ex=new Map();[...AFD,...AFL].forEach(x=>ex.set(x.id,x));c
  ES.forEach(e=>{if(e.st!=='live'){e.cx=null;return}e.cx=[...AFL.filter(x=>x.st==='live'&&same(e,x)).map(x=>({n:'API-Football',hs:x.hs,as:x.as})),...CHK.filter(x=>same(e,x)).map(x=>({n:'BigBalls',hs:x.hs,as:x.as}))]});
  M=[...ES,...extra]}
 const live=m=>m.st==='live',fl=m=>Date.now()-(m.fa||0)<4000?'fl':'';
-const mt=m=>{if(typeof m.mn!=='number')return m.mn||'';const add=Math.min(m.src==='espn'?5:20,Math.max(0,Math.floor((Date.now()-(m.u||ld))/60000)));return (m.mn+add)+'\u2032'};
+const mt=m=>{if(typeof m.mn!=='number')return m.mn||'';if(m.st!=='live'||m.mn===0)return m.mn+'\u2032';const elapsed=Math.max(0,Math.floor((Date.now()-(m.u||ld))/60000));return (m.mn+Math.min(elapsed,10))+'\u2032'};
 const htS=m=>{if(m.ht)return m.ht;if(m.sp!=='football'||!(m.st==='ft'||m.mn==='HT'||m.mn>45))return '';const g=m.ev.filter(e=>e.ty==='g'&&e.mn<=45);return g.filter(e=>e.tm==='h').length+'-'+g.filter(e=>e.tm==='a').length};
 const clk=m=>new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const dt=m=>new Date(m.t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
@@ -155,7 +164,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  else if(a==='vfs'){const stage=t.closest('.video-card')?.querySelector('[data-video-stage]');if(stage){if(document.fullscreenElement)document.exitFullscreen?.();else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>{})}return}
  render();if(a==='m')loadD(M.find(x=>x.id===i))});
 window.addEventListener('popstate',e=>{st.mid=(e.state&&e.state.m)||null;st.mt='Overview';render();const o=st.mid&&M.find(x=>x.id===st.mid);if(o)loadD(o)});
-async function load(){try{const j=await (await fetch('/api/scores')).json();const old={};ES.forEach(x=>old[x.id]=x.hs+'-'+x.as);ES=(j.matches||[]).map(x=>{if(old[x.id]!==undefined&&old[x.id]!==x.hs+'-'+x.as)x.fa=Date.now();x.u=j.updated;return x});LGS=j.leagues||LGS;ld=j.updated||Date.now();err=0;merge()}catch(e){err=1}render();const o=st.mid&&M.find(x=>x.id===st.mid);if(o&&o.st!=='ft')loadD(o)}
+async function load(){try{const j=await (await fetch('/api/scores')).json();const prev=new Map(ES.map(x=>[x.id,x]));ES=(j.matches||[]).map(x=>{const p=prev.get(x.id);if(p&&p.hs+'-'+p.as!==x.hs+'-'+x.as)x.fa=Date.now();const clockSame=p&&String(p.mn)===String(x.mn)&&p.st===x.st;x.u=clockSame&&p.u?p.u:(j.updated||Date.now());return x});LGS=j.leagues||LGS;ld=j.updated||Date.now();err=0;merge()}catch(e){err=1}render();const o=st.mid&&M.find(x=>x.id===st.mid);if(o&&o.st!=='ft')loadD(o)}
 async function more(k,f){try{const j=await (await fetch('/api/more?k='+k)).json();if(j.ok){f(j.items.map(x=>({...x,u:j.updated,hl:x.hid?logo(x.hid):x.hl,al:x.aid?logo(x.aid):x.al})));merge()}}catch(e){}render()}
 async function loadNews(){try{NW=(await (await fetch('/api/scores?type=news')).json()).news||[]}catch(e){}if(st.tab==='news')render()}
 async function loadVideos(){try{const r=await fetch('/video-links.json');if(r.ok){const j=await r.json();VIDEO_LINKS=Array.isArray(j.matches)?j.matches:[]}}catch(e){}render()}
