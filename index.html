@@ -171,6 +171,7 @@ let VIDEO_LINKS=[];
 const videoFor=m=>VIDEO_LINKS.find(v=>String(v.matchId)===String(m.id)&&typeof v.embedUrl==='string'&&(v.embedUrl.startsWith('https://')||v.embedUrl.startsWith('http://')));
 const tabsFor=m=>[...(m.st==='live'?['Overview','Stats','Lineups','H2H','Standings']:m.st==='ft'?['Overview',...(hlOf(m).length?['Highlights']:[]),'Stats','Lineups','H2H','Standings','Chat']:['Overview','Lineups','H2H','Standings','Chat','Odds','Tips']),...(videoFor(m)?['Watch Video']:[])];
 let M=[],ES=[],AFL=[],AFD=[],CHK=[],HL=[],NW=[],LGS=[],D={},ld=0,err=0,st={tab:'live',sp:'football',mid:null,lg:null,fav:{},pk:{},fo:{},mt:'Overview'};
+let AFTTL=900;const afTxt=()=>AFTTL<=90?AFTTL+' seconds':Math.round(AFTTL/60)+' minutes';
 try{Object.assign(st,JSON.parse(localStorage.getItem('sh')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('sh',JSON.stringify({fav:st.fav,pk:st.pk}))}catch(e){}};
 // ---- matching the same game across providers ----
@@ -215,7 +216,7 @@ const hdr=m=>{const hs=htS(m),sc=t=>m.ev.filter(e=>e.ty==='g'&&e.tm===t).map(e=>
 const videoC=m=>{const v=videoFor(m);if(!v)return '<div class="card"><p class="mu">No video is configured for this match.</p></div>';const src=E(v.embedUrl);return `<div class="video-card"><h3>${E(v.label||'Watch video')}</h3><div class="video-stage" data-video-stage><iframe src="${src}" title="${E(v.label||'Match video')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="video-tools"><button data-a="vfs" type="button">⛶ Full screen</button></div><p class="mu" style="margin-top:8px">Video supplied by the configured provider. Playback and embedding availability depend on that provider.</p></div>`};
 const mv=m=>{const s=m.st,t=st.mt,d=D[m.id];const need=f=>!d?'<p class="em">Loading\u2026</p>':d.ok===false?'<div class="card"><p class="mu">Detailed stats, lineups and tables are available for major leagues only.</p></div>':f(d);
  const tabs=`<div class="tabs">${tabsFor(m).map(x=>`<button class="${t===x?'on':''}" data-a="mt" data-v="${x}">${x}</button>`).join('')}</div>`;let b;
- const srcN=m.src==='espn'?'ESPN \u00b7 updates every 20 seconds':'API-Football \u00b7 free feed, updates about every 15 minutes';
+ const srcN=m.src==='espn'?'ESPN \u00b7 updates every 10 seconds':'API-Football \u00b7 updates about every '+afTxt();
  if(t==='Overview')b=(m.sp==='football'&&s!=='sched'?`<div class="card"><h3>Events</h3>${evs(m)}</div>`:'')+(d&&d.ok?statsC(d,4)+formC(m,d):'')+(s!=='ft'?`<div class="card"><h3>Who will win?</h3><div class="cl">${vote(m)}</div></div>`:'')+`<div class="card"><h3>Match information</h3><p class="mu">${E(m.ven||'Venue to be confirmed')}${m.city?', '+E(m.city):''}</p><p class="mu" style="margin-top:6px">Source: ${srcN}</p></div>`;
  else if(t==='Watch Video')b=videoC(m);
  else if(t==='Highlights')b=`<div class="card"><h3>Highlights</h3>${hlOf(m).map(vidC).join('')||'<p class="mu">No highlights yet.</p>'}</div>`;
@@ -230,7 +231,7 @@ function render(){
  const ttl={live:'LIVE',games:'ALL GAMES',tips:'TIPS',news:'NEWS',fav:'FAVORITES',lg:'LEAGUES'}[t];
  $('#hd').innerHTML=m?'':`<h1>${ttl}</h1>`+((t==='live'||t==='games')?`<div class="ch">${Object.entries(SP).map(([k,v])=>`<button class="${st.sp===k?'on':''}" data-a="sp" data-v="${k}">${v}<small>${M.filter(x=>x.sp===k&&(t==='live'?live(x):x.st!=='ft')).length}</small></button>`).join('')}</div>`:'');
  $('#hd').style.display=m?'none':'';
- const note=ld?`<p class="note">Data: ESPN (major leagues, every 20 s), API-Football (other leagues, about every 15 min), cross-checked with BigBalls Data. Highlights: Highlightly. Updated ${new Date(ld).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}.</p>`:'';
+ const note=ld?`<p class="note">Data: ESPN (major leagues, every 10 s), API-Football (other leagues, about every ${afTxt()}), cross-checked with BigBalls Data. Highlights: Highlightly. Updated ${new Date(ld).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}.</p>`:'';
  let h=m?mv(m):t==='tips'?tipsV():t==='news'?newsV():t==='lg'?lgV():t==='fav'?(grp(M.filter(x=>st.fav[x.id]))+'<p class="note">Tap \u2606 on any match to follow it.</p>'):list2()+note;
  $('#app').innerHTML=h;
  $('#nav').innerHTML=NAV.map(n=>`<button class="${t===n[0]?'on':''}" data-a="nav" data-v="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join('');
@@ -251,13 +252,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  render();if(a==='m')loadD(M.find(x=>x.id===i))});
 window.addEventListener('popstate',e=>{st.mid=(e.state&&e.state.m)||null;st.mt='Overview';render();const o=st.mid&&M.find(x=>x.id===st.mid);if(o)loadD(o)});
 async function load(){try{const j=await (await fetch('/api/scores')).json();const prev=new Map(ES.map(x=>[x.id,x]));ES=(j.matches||[]).map(x=>{const p=prev.get(x.id);if(p&&p.hs+'-'+p.as!==x.hs+'-'+x.as)x.fa=Date.now();const clockSame=p&&String(p.mn)===String(x.mn)&&p.st===x.st;x.u=clockSame&&p.u?p.u:(j.updated||Date.now());return x});LGS=j.leagues||LGS;ld=j.updated||Date.now();err=0;merge()}catch(e){err=1}render();const o=st.mid&&M.find(x=>x.id===st.mid);if(o&&o.st!=='ft')loadD(o)}
-async function more(k,f){try{const j=await (await fetch('/api/more?k='+k)).json();if(j.ok){f(j.items.map(x=>({...x,u:j.updated,hl:x.hid?logo(x.hid):x.hl,al:x.aid?logo(x.aid):x.al})));merge()}}catch(e){}render()}
+async function more(k,f){try{const j=await (await fetch('/api/more?k='+k)).json();if(j.ok){if(k==='live'&&j.ttl)AFTTL=j.ttl;f(j.items.map(x=>({...x,u:j.updated,hl:x.hid?logo(x.hid):x.hl,al:x.aid?logo(x.aid):x.al})));merge()}}catch(e){}render()}
 async function loadNews(){try{NW=(await (await fetch('/api/scores?type=news')).json()).news||[]}catch(e){}if(st.tab==='news')render()}
 async function loadVideos(){try{const r=await fetch('/video-links.json');if(r.ok){const j=await r.json();VIDEO_LINKS=Array.isArray(j.matches)?j.matches:[]}}catch(e){}render()}
 render();load();loadNews();loadVideos();
 more('live',x=>AFL=x);more('day',x=>AFD=x);more('chk',x=>CHK=x);more('hl',x=>HL=x);
-setInterval(()=>{if(!document.hidden)load()},20000);
-setInterval(()=>{if(!document.hidden)more('live',x=>AFL=x)},300000);
+setInterval(()=>{if(!document.hidden)load()},10000);
+setInterval(()=>{if(!document.hidden)more('live',x=>AFL=x)},15000);
 setInterval(()=>{if(!document.hidden)more('chk',x=>CHK=x)},60000);
 setInterval(()=>{if(!document.hidden)more('day',x=>AFD=x)},1800000);
 setInterval(()=>{if(!document.hidden)more('hl',x=>HL=x)},3600000);
