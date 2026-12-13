@@ -1,5 +1,5 @@
 // Vercel serverless function: fetches ESPN scoreboards, normalizes them into one Match format.
-// Edge-cached for 20s so every visitor shares one upstream fetch.
+// Edge-cached for 10s so every visitor shares one upstream fetch.
 const L = {
   football: [
     ['uefa.champions', 'Europe: UEFA Champions League', '🌍'], ['uefa.europa', 'Europe: UEFA Europa League', '🌍'], ['uefa.europa.conf', 'Europe: UEFA Conference League', '🌍'],
@@ -81,11 +81,12 @@ function norm(e, j) {
 }
 
 module.exports = async (req, res) => {
-  res.setHeader('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=60');
+  res.setHeader('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=30');
   LOG = [];
   const now = Date.now();
   const dbg = req.query && req.query.debug;
   if (req.query && req.query.type === 'news') {
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=300');
     const src = [['Football', 'soccer/eng.1'], ['Football', 'soccer/uefa.champions'], ['Football', 'soccer/esp.1'], ['Basketball', 'basketball/nba'], ['Hockey', 'hockey/nhl'], ['AM. Football', 'football/nfl']];
     const out = await Promise.all(src.map(async ([sp, p]) => {
       const d = await get(BASE + p + '/news?limit=8');

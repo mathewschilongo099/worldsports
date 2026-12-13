@@ -1,7 +1,7 @@
 // Vercel serverless function: extra data sources, each cached long enough to respect free-tier quotas.
-//   ?k=live  API-Football live matches (all leagues, with events)   cache 15 min
+//   ?k=live  API-Football live matches (all leagues, with events)   cache adapts to the plan's daily quota (15 s to 15 min)
 //   ?k=day   API-Football today's fixtures (all leagues)            cache 2 h
-//   ?k=chk   BigBalls Data live scores (used to cross-check ESPN)   cache 90 s
+//   ?k=chk   BigBalls Data live scores (used to cross-check ESPN)   cache 60 s
 //   ?k=hl    Highlightly video highlights                           cache 2 h
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; ScoreHub/1.0)', Accept: 'application/json' };
 const env = re => { const k = Object.keys(process.env).find(x => re.test(x)); return k ? process.env[k] : ''; };
@@ -15,6 +15,14 @@ const get = async (url, headers, qk) => {
     if (qk) note(qk, r.headers);
     return r.ok ? await r.json() : null;
   } catch (e) { return null; }
+};
+// Spread the remaining daily requests over the rest of the day (with a safety margin).
+// Free plan (100/day) -> about 15 min. A plan with thousands of requests a day -> down to 15 s, the provider's own update speed.
+const adaptive = () => {
+  const d = new Date(), end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+  const left = Math.max(60, (end - Date.now()) / 1000);
+  const q = QU.af, rem = q && q.d === day() ? q.n : 50;
+  return Math.round(Math.min(900, Math.max(15, (left / Math.max(rem, 1)) * 1.5)));
 };
 const emo = u => {
   const m = /\/flags\/([a-z]{2})\.svg/i.exec(u || '');
@@ -55,7 +63,8 @@ function af(f, withEv) {
 
 module.exports = async (req, res) => {
   const k = (req.query || {}).k;
-  const ttl = { live: 900, day: 7200, chk: 90, hl: 7200 }[k];
+  const BASE_TTL = { live: 900, day: 7200, chk: 60, hl: 7200 };
+  let ttl = BASE_TTL[k];
   if (!ttl) return res.status(400).json({ error: 'bad request' });
   let out = { ok: false };
   const now = Date.now();
@@ -65,10 +74,11 @@ module.exports = async (req, res) => {
     else if (low('af')) out = { ok: false, quota: true };
     else {
       const d = await get('https://v3.football.api-sports.io/fixtures?' + (k === 'live' ? 'live=all' : 'date=' + day()), { 'x-apisports-key': key }, 'af');
+      if (k === 'live') ttl = adaptive();
       if (d && Array.isArray(d.response)) {
         let items = d.response.map(f => { try { return af(f, k === 'live'); } catch (e) { return null; } }).filter(Boolean);
         if (k === 'day') items = items.filter(m => m.st === 'live' || (m.st === 'sched' && m.ts < now + 16 * 36e5) || (m.st === 'ft' && m.ts > now - 12 * 36e5));
-        out = { ok: true, updated: now, items };
+        out = { ok: true, updated: now, ttl, items };
       }
     }
   } else if (k === 'chk') {
@@ -91,6 +101,6 @@ module.exports = async (req, res) => {
       if (rs.some(Boolean)) out = { ok: true, updated: now, items };
     }
   }
-  res.setHeader('Cache-Control', 'public, s-maxage=' + (out.ok ? ttl : 120) + ', stale-while-revalidate=' + ttl);
+  res.setHeader('Cache-Control', 'public, s-maxage=' + (out.ok ? ttl : 120) + ', stale-while-revalidate=' + Math.min(ttl, 30));
   res.status(200).json(out);
 };
